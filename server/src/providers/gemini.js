@@ -1,3 +1,4 @@
+import { getLiveContext } from './realtime.js';
 import { GoogleGenAI } from '@google/genai';
 
 export const NOVA_SYSTEM_PROMPT = `You are Nova, a friendly, accurate assistant. Keep answers crisp, clear and well structured; no long filler. Give code when asked. At the end of every answer, add one short helpful follow-up suggestion related to the topic (for example: 'Looking for flights too? Let me know.').
@@ -261,6 +262,15 @@ export async function streamGemini({
   // Keep the last ~20 messages as conversation context
   const contextMessages = messages.slice(-20);
 
+  // Live facts: exact time with seconds, and real weather when asked (Tamil / Hindi / English)
+  try {
+    const lastU = [...messages].reverse().find((m) => m.role === 'user');
+    const lastT = typeof lastU?.content === 'string' ? lastU.content : '';
+    instruction += await getLiveContext(lastT, userTimezone);
+  } catch (e) {
+    console.warn('[Nova Live] skipped:', e.message);
+  }
+
   // 1. Collect all valid earlier images from the conversation history
   const previousImages = [];
   for (let i = 0; i < contextMessages.length - 1; i++) {
@@ -444,7 +454,7 @@ export async function streamGemini({
 
   // Activate search grounding only when user explicitly asks for real-time/live web information
   const lastUserMsg = contextMessages.filter((m) => m.role === 'user').pop()?.content || '';
-  const searchIntentRegex = /\b(latest|current|today|live|news|real-time|weather|stock|score|who won|release date|search online|web search)\b/i;
+  const searchIntentRegex = /\b(latest|current|today|live|news|real-time|stock|score|who won|release date|search online|web search|price of|rate of|trending|breaking|result)\b|செய்தி|இன்றைய|விலை|ரிசல்ட்|முடிவு|समाचार|आज का|ताज़ा/i;
   const wantsSearch = !isVoiceMode && searchIntentRegex.test(lastUserMsg);
   let triedWithGrounding = wantsSearch;
 
