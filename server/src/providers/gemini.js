@@ -262,11 +262,14 @@ export async function streamGemini({
   // Keep the last ~20 messages as conversation context
   const contextMessages = messages.slice(-20);
 
+  let liveNeedsSearch = false;
   // Live facts: exact time with seconds, and real weather when asked (Tamil / Hindi / English)
   try {
     const lastU = [...messages].reverse().find((m) => m.role === 'user');
     const lastT = typeof lastU?.content === 'string' ? lastU.content : '';
-    instruction += await getLiveContext(lastT, userTimezone);
+    const live = await getLiveContext(lastT, userTimezone);
+    instruction += live.text;
+    liveNeedsSearch = live.needsSearch;
   } catch (e) {
     console.warn('[Nova Live] skipped:', e.message);
   }
@@ -455,7 +458,7 @@ export async function streamGemini({
   // Activate search grounding only when user explicitly asks for real-time/live web information
   const lastUserMsg = contextMessages.filter((m) => m.role === 'user').pop()?.content || '';
   const searchIntentRegex = /\b(latest|current|today|live|news|real-time|stock|score|who won|release date|search online|web search|price of|rate of|trending|breaking|result)\b|செய்தி|இன்றைய|விலை|ரிசல்ட்|முடிவு|समाचार|आज का|ताज़ा/i;
-  const wantsSearch = !isVoiceMode && searchIntentRegex.test(lastUserMsg);
+  const wantsSearch = !isVoiceMode && (liveNeedsSearch || searchIntentRegex.test(lastUserMsg));
   let triedWithGrounding = wantsSearch;
 
   for (let modelIdx = 0; modelIdx < candidateModels.length; modelIdx++) {
