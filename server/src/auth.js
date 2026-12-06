@@ -2,7 +2,10 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { getUserById } from './db.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_nova_jwt_key_change_in_production_32chars';
+if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET must be set in production.');
+}
+const JWT_SECRET = process.env.JWT_SECRET || 'dev_only_secret_change_me_not_for_production';
 const COOKIE_NAME = 'nova_session';
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 

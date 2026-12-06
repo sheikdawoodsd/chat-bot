@@ -45,24 +45,62 @@ function makePool(connectionString) {
 
 let pool = null;
 let lastErr = null;
-for (const url of candidateUrls(rawUrl)) {
-  const candidate = makePool(url);
-  try {
-    await candidate.query('SELECT 1');
-    pool = candidate;
-    break;
-  } catch (err) {
-    lastErr = err;
-    console.warn('[Nova DB] connection attempt failed:', err.message);
+let connecting = null;
+
+// Connect without ever crashing the server. If the database is paused or briefly
+// unreachable, the site still starts and keeps retrying in the background.
+async function connect() {
+  for (const url of candidateUrls(rawUrl)) {
+    const candidate = makePool(url);
     try {
-      await candidate.end();
-    } catch {}
+      await candidate.query('SELECT 1');
+      pool = candidate;
+      console.log('[Nova DB] Connected to PostgreSQL (Supabase)');
+      return pool;
+    } catch (err) {
+      lastErr = err;
+      console.warn('[Nova DB] connection attempt failed:', err.message);
+      try {
+        await candidate.end();
+      } catch {}
+    }
   }
+  return null;
 }
-if (!pool) {
-  throw new Error(`Could not connect to the database: ${lastErr?.message}`);
+
+async function getPool() {
+  if (pool) return pool;
+  if (!connecting) {
+    connecting = connect().finally(() => {
+      connecting = null;
+    });
+  }
+  const p = await connecting;
+  if (!p) {
+    const e = new Error('The database is starting up. Please try again in a moment.');
+    e.code = 'DB_UNAVAILABLE';
+    throw e;
+  }
+  return p;
 }
-console.log('[Nova DB] Connected to PostgreSQL (Supabase)');
+
+export function isDbConnected() {
+  return !!pool;
+}
+
+export async function pingDb() {
+  const p = await getPool();
+  await p.query('SELECT 1');
+  return true;
+}
+
+// Start connecting right away and keep retrying until it works (does not block start-up).
+getPool().catch(() => {});
+const retryTimer = setInterval(() => {
+  if (pool) return clearInterval(retryTimer);
+  getPool().catch(() => {});
+}, 15000);
+retryTimer.unref?.();
 
 // ----- query helpers: write SQL with "?" placeholders, they become $1, $2 ... -----
 function toPg(sql) {
@@ -70,15 +108,15 @@ function toPg(sql) {
   return sql.replace(/\?/g, () => `$${++i}`);
 }
 async function all(sql, params = []) {
-  const res = await pool.query(toPg(sql), params);
+  const res = await (await getPool()).query(toPg(sql), params);
   return res.rows;
 }
 async function get(sql, params = []) {
-  const res = await pool.query(toPg(sql), params);
+  const res = await (await getPool()).query(toPg(sql), params);
   return res.rows[0] || null;
 }
 async function run(sql, params = []) {
-  return pool.query(toPg(sql), params);
+  return (await getPool()).query(toPg(sql), params);
 }
 
 const USER_COLS = `id, email, username, password_hash AS "passwordHash", full_name AS "fullName",

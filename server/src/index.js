@@ -49,6 +49,7 @@ import {
   setMessageFeedback,
   saveAttachment,
   getAttachmentById,
+  pingDb,
 } from './db.js';
 import {
   hashPassword,
@@ -319,6 +320,16 @@ function isGeminiKeyConfigured() {
 // ========================================================
 
 app.get('/api/ping', (req, res) => res.json({ ok: true }));
+
+// Used by the keep-alive job: also touches the database so Supabase never auto-pauses.
+app.get('/api/keepalive', async (req, res) => {
+  try {
+    await pingDb();
+    res.json({ ok: true, db: true });
+  } catch (err) {
+    res.status(503).json({ ok: false, db: false, error: err.message });
+  }
+});
 
 app.get('/api/health', async (req, res) => {
   reloadEnv();
