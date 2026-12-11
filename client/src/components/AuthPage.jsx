@@ -93,7 +93,7 @@ export function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen w-screen flex flex-col bg-[#F8F9FA] dark:bg-[#0A0A0F] text-[#1E1E24] dark:text-[#F3F4F6] relative overflow-x-hidden selection:bg-purple-500/30 selection:text-purple-300 transition-colors duration-300">
+    <div className="min-h-screen min-h-dvh w-full flex flex-col bg-[#F8F9FA] dark:bg-[#0A0A0F] text-[#1E1E24] dark:text-[#F3F4F6] relative overflow-x-hidden selection:bg-purple-500/30 selection:text-purple-300 transition-colors duration-300">
       {/* Animated Purple Cosmic Silk Waves (Image 1) */}
       <CosmicBackground />
 

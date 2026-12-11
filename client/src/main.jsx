@@ -3,6 +3,16 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App.jsx';
 
+// After a new deploy, a phone may hold an old page that points to deleted files.
+// Reload once (never in a loop) so it picks up the fresh version.
+window.addEventListener('vite:preloadError', () => {
+  try {
+    if (sessionStorage.getItem('nova_chunk_reload')) return;
+    sessionStorage.setItem('nova_chunk_reload', '1');
+  } catch { /* storage blocked (private mode) - still reload once below */ }
+  window.location.reload();
+});
+
 class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
@@ -20,7 +30,7 @@ class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen w-screen flex flex-col items-center justify-center bg-[#07040D] text-white p-6 select-none text-center">
+        <div className="min-h-screen min-h-dvh w-full flex flex-col items-center justify-center bg-[#07040D] text-white p-6 select-none text-center">
           <div className="relative mb-6">
             <div className="absolute -inset-4 rounded-full bg-purple-600/30 blur-2xl animate-pulse" />
             <img

@@ -428,7 +428,7 @@ export function MessageInput({
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      className="search-cosmic-backdrop w-full max-w-4xl mx-auto px-4 pb-4 select-none relative"
+      className="search-cosmic-backdrop w-full max-w-4xl mx-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))] select-none relative"
     >
       {/* Image 1 Ambient Dual Glow (Cosmic Purple on Left, Violet/Cyan on Right) */}
       <div className="search-cosmic-glow-left" />

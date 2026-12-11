@@ -43,7 +43,7 @@ import { introAudioManager } from './services/introAudioManager';
 
 function LoadingScreen() {
   return (
-    <div className="min-h-screen w-screen flex flex-col items-center justify-center bg-[#07040D] text-white">
+    <div className="min-h-screen min-h-dvh w-full flex flex-col items-center justify-center bg-[#07040D] text-white">
       <div className="relative mb-6">
         <div className="absolute -inset-4 rounded-full bg-purple-600/40 blur-2xl animate-pulse" />
         <img
@@ -534,7 +534,7 @@ function ChatWorkspace({ onReplayIntro }) {
   const hasMessages = messages.length > 0;
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden text-[#F3F4F6] relative transition-colors bg-[#080512]">
+    <div className="flex h-screen h-dvh w-full overflow-hidden text-[#F3F4F6] relative transition-colors bg-[#080512]">
       {/* Animated Purple Cosmic Silk Waves Background (Image 1) */}
       <CosmicBackground />
 
